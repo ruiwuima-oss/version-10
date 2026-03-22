@@ -1,0 +1,269 @@
+import React, { useState, useEffect } from 'react';
+import { ChevronRight, RefreshCw, CheckCircle2, XCircle, MessageCircle, Heart, Zap, HelpCircle } from 'lucide-react';
+
+const QUESTIONS = [
+  {
+    id: 1,
+    context: "在辦公室，你想建議同事快點出發去開會。",
+    dialogue: [
+      { speaker: "同事", text: "報名表還沒填完..." },
+      { speaker: "你", text: "快開會了，我們先走" }
+    ],
+    innerOS: "我是在給你提建議，口吻比較溫和，不強迫你。",
+    options: ["吧", "嘛"],
+    correct: 0,
+    rationale: "「吧」是弱化詞，將要求轉為建議；「嘛」則是強調顯而易見或堅持觀點。"
+  },
+  {
+    id: 2,
+    context: "你想糾正朋友的錯誤，覺得這個事實大家都應該知道。",
+    dialogue: [
+      { speaker: "朋友", text: "這件事真的不能告訴他嗎？" },
+      { speaker: "你", text: "他本來就是當事人" }
+    ],
+    innerOS: "我覺得這件事太明顯了，甚至有點抱怨你怎麼會不知道。",
+    options: ["的", "嘛"],
+    correct: 1,
+    rationale: "「嘛」強調『顯而易見』的預設；「的」僅強調事實的確定性。"
+  },
+  {
+    id: 3,
+    context: "媽媽看到孩子出門沒帶傘，想溫柔地提醒一下。",
+    dialogue: [
+      { speaker: "你", text: "媽，我出門囉！" },
+      { speaker: "媽媽", text: "外面快下雨了" }
+    ],
+    innerOS: "我非常擔心你淋雨，語氣非常輕柔且帶有愛意。",
+    options: ["喔", "耶"],
+    correct: 0,
+    rationale: "「喔」常用於柔軟、甜蜜的提醒；「耶」則是對預期之外的事感到驚訝。"
+  },
+  {
+    id: 4,
+    context: "在圖書館，隔壁的人一直發出噪音，你快忍無可忍了。",
+    dialogue: [
+      { speaker: "你", text: "不好意思..." },
+      { speaker: "你", text: "請安靜一點" }
+    ],
+    innerOS: "我現在感到很煩躁，語氣中帶著明顯的不滿和無奈。",
+    options: ["了", "啦"],
+    correct: 1,
+    rationale: "「啦」是「了+啊」的合音，比「了」帶有更多情緒（如無奈、煩躁）。"
+  },
+  {
+    id: 5,
+    context: "你不太確定對方明天會不會去旅行，想確認一下。",
+    dialogue: [
+      { speaker: "朋友", text: "明天的機票訂好了。" },
+      { speaker: "你", text: "你明天會去" }
+    ],
+    innerOS: "我心裡其實不確定，我在等待你親口證實。",
+    options: ["吧！", "吧？"],
+    correct: 1,
+    rationale: "「吧？」帶有上升調，用於尋求確認或不肯定的徵詢；「吧！」則是建議。"
+  },
+  {
+    id: 6,
+    context: "有人問你誰打破了杯子，你指出事實。",
+    dialogue: [
+      { speaker: "路人", text: "是誰弄壞的？" },
+      { speaker: "你", text: "是他弄壞" }
+    ],
+    innerOS: "我是在強調一個已經發生、不可抹滅的事實。",
+    options: ["的", "嘛"],
+    correct: 0,
+    rationale: "「的」作為強化詞，預設動詞所代表的事實是不容置疑的。"
+  }
+];
+
+export default function App() {
+  const [stage, setStage] = useState('welcome'); // welcome, playing, result
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+
+  const startLevel = () => {
+    setStage('playing');
+    setCurrentIdx(0);
+    setScore(0);
+    setSelectedOption(null);
+    setShowFeedback(false);
+  };
+
+  const handleSelect = (idx) => {
+    if (showFeedback) return;
+    setSelectedOption(idx);
+    setShowFeedback(true);
+    if (idx === QUESTIONS[currentIdx].correct) {
+      setScore(s => s + 1);
+    }
+  };
+
+  const nextQuestion = () => {
+    if (currentIdx < QUESTIONS.length - 1) {
+      setCurrentIdx(c => c + 1);
+      setSelectedOption(null);
+      setShowFeedback(false);
+    } else {
+      setStage('result');
+    }
+  };
+
+  const currentQ = QUESTIONS[currentIdx];
+
+  if (stage === 'welcome') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-slate-800">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center space-y-6">
+          <div className="w-20 h-20 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <MessageCircle className="w-10 h-10 text-indigo-600" />
+          </div>
+          <h1 className="text-3xl font-bold text-slate-900">語氣詞大冒險</h1>
+          <p className="text-slate-500 leading-relaxed">
+            這不是語法測驗，而是一場「內心 OS 對齊」挑戰。<br/>
+            根據場景與心理預設，填入最契合靈魂的語氣助詞。
+          </p>
+          <button 
+            onClick={startLevel}
+            className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-all transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-indigo-200"
+          >
+            進入對話操作系統
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === 'result') {
+    const perf = score / QUESTIONS.length;
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center space-y-6">
+          <h2 className="text-2xl font-bold">同步結果</h2>
+          <div className="relative inline-block">
+            <svg className="w-32 h-32 transform -rotate-90">
+              <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-slate-100" />
+              <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={364.4} strokeDashoffset={364.4 * (1 - perf)} className="text-indigo-600 transition-all duration-1000" />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center text-3xl font-black">
+              {Math.round(perf * 100)}%
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="font-medium text-slate-600">
+              {perf === 1 ? "你是漢語模態大師！" : perf > 0.6 ? "你對語氣很敏銳呢。" : "再多感受一下內心 OS 吧。"}
+            </p>
+            <p className="text-sm text-slate-400">你成功對齊了 {score} 個心理場景</p>
+          </div>
+          <button 
+            onClick={startLevel}
+            className="w-full py-4 bg-slate-900 text-white rounded-xl font-bold flex items-center justify-center gap-2"
+          >
+            <RefreshCw className="w-5 h-5" /> 重新對齊
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 flex flex-col items-center">
+      <div className="max-w-2xl w-full space-y-6">
+        {/* Progress Bar */}
+        <div className="flex items-center gap-4">
+          <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-indigo-500 transition-all duration-300" 
+              style={{ width: `${((currentIdx + 1) / QUESTIONS.length) * 100}%` }}
+            />
+          </div>
+          <span className="text-sm font-bold text-slate-400">{currentIdx + 1} / {QUESTIONS.length}</span>
+        </div>
+
+        {/* Scene Card */}
+        <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 md:p-8 space-y-8">
+          <div className="flex items-start gap-4">
+            <div className="p-3 bg-amber-50 rounded-2xl">
+              <HelpCircle className="w-6 h-6 text-amber-500" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">情境場景</p>
+              <p className="text-lg font-medium text-slate-800 leading-snug">{currentQ.context}</p>
+            </div>
+          </div>
+
+          {/* Dialogue Area */}
+          <div className="space-y-4">
+            {currentQ.dialogue.map((d, i) => (
+              <div key={i} className={`flex ${i % 2 === 0 ? 'justify-start' : 'justify-end'}`}>
+                <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${
+                  i % 2 === 0 ? 'bg-slate-100 text-slate-700' : 'bg-indigo-50 text-indigo-900 border border-indigo-100'
+                }`}>
+                  <p className="text-xs font-bold opacity-50 mb-1">{d.speaker}</p>
+                  <p className="text-base">
+                    {d.text}
+                    {i === currentQ.dialogue.length - 1 && (
+                      <span className="inline-flex items-center justify-center px-3 py-0.5 ml-2 bg-white border-2 border-dashed border-indigo-300 text-indigo-500 font-bold rounded-lg animate-pulse">
+                        {showFeedback ? currentQ.options[selectedOption] : '？'}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Inner OS Marker */}
+          <div className="p-4 bg-indigo-600 rounded-2xl text-white relative overflow-hidden">
+            <div className="flex items-start gap-3 relative z-10">
+              <Zap className="w-5 h-5 mt-1 shrink-0" />
+              <div className="space-y-1">
+                <p className="text-xs font-bold opacity-70 uppercase tracking-tighter">內心 OS (Inner Intent)</p>
+                <p className="text-base font-medium leading-relaxed">{currentQ.innerOS}</p>
+              </div>
+            </div>
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl -mr-16 -mt-16 rounded-full" />
+          </div>
+
+          {/* Options */}
+          {!showFeedback ? (
+            <div className="grid grid-cols-2 gap-4">
+              {currentQ.options.map((opt, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleSelect(i)}
+                  className="py-4 bg-white border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 rounded-2xl font-bold text-xl transition-all"
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className={`p-6 rounded-2xl space-y-3 ${
+              selectedOption === currentQ.correct ? 'bg-emerald-50 border border-emerald-100' : 'bg-rose-50 border border-rose-100'
+            }`}>
+              <div className="flex items-center gap-2">
+                {selectedOption === currentQ.correct ? (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                ) : (
+                  <XCircle className="w-6 h-6 text-rose-500" />
+                )}
+                <span className={`font-bold ${selectedOption === currentQ.correct ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {selectedOption === currentQ.correct ? '完美對齊！' : '認知摩擦...'}
+                </span>
+              </div>
+              <p className="text-sm text-slate-600 leading-relaxed">{currentQ.rationale}</p>
+              <button 
+                onClick={nextQuestion}
+                className="w-full mt-4 py-3 bg-white border border-slate-200 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-50"
+              >
+                {currentIdx < QUESTIONS.length - 1 ? '下一題' : '查看結果'} <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
